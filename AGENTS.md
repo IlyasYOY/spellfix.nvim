@@ -2,7 +2,7 @@
 
 ## Scope and compatibility
 
-- Support Neovim 0.11 and newer.
+- Support Neovim 0.13 and newer.
 - Preserve `:SpellFix`, explicit range handling, setup options, and the Lua
   API documented in `README.md` and `doc/spellfix.txt`.
 - Preserve asynchronous review and syntax-aware scanning through Neovim's
@@ -13,20 +13,16 @@
 
 ## Repository structure
 
-- Runtime modules and focused config, session, API, and health specs live
-  together under `lua/spellfix/`.
+- Runtime modules live under `lua/spellfix/`; focused and integration specs live under `test/`.
 - Automatic command registration remains in `plugin/spellfix.lua`.
-- Startup-command and end-to-end review coverage remains under `tests/`.
 - Vim help lives in `doc/spellfix.txt`; keep `doc/tags` synchronized.
-- Isolate XDG state, logs, spellfiles, and test buffers under ignored
-  `.test-home/` and `.test-work/`.
+- Isolate harness state under ignored `.deps/` and fixtures under `.test-work/`.
 
 ## Development commands
 
 - `make check` is the canonical non-mutating lint, test, and help check.
-- `make test NVIM_VERSION=v0.11.7` verifies minimum compatibility.
-- `make test NVIM_VERSION=v0.12.5` verifies current stable compatibility.
-- `make test NVIM_VERSION=nightly` is the non-blocking CI probe.
+- `make test` runs the upstream harness pinned to Neovim v0.13.0.
+- `make test TEST_FILE=test/spellfix_spec.lua` runs one spec.
 - `make format` formats Lua sources.
 
 Do not commit, push, tag, or publish unless the user explicitly asks.
