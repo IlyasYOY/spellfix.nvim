@@ -1,42 +1,14 @@
+local t = require "test.setup"
 local spellfix = require "spellfix"
 
-local tests = {}
 local case_number = 0
-
-local function it(name, run)
-    tests[#tests + 1] = { name = name, run = run }
-end
 
 local function fail(message)
     error(message, 2)
 end
 
-local function equal(expected, actual, message)
-    if expected ~= actual then
-        fail(
-            message
-                or ("expected %s, got %s"):format(
-                    vim.inspect(expected),
-                    vim.inspect(actual)
-                )
-        )
-    end
-end
-
-local function truthy(value, message)
-    if not value then
-        fail(message or ("expected truthy value, got " .. vim.inspect(value)))
-    end
-end
-
 local function contains(haystack, needle)
-    truthy(
-        tostring(haystack):find(needle, 1, true),
-        ("expected %s to contain %s"):format(
-            vim.inspect(haystack),
-            vim.inspect(needle)
-        )
-    )
+    t.matches(needle, tostring(haystack), true)
 end
 
 local function repo_root(path)
@@ -49,7 +21,8 @@ local function repo_root(path)
 end
 
 local function wait_for(predicate, message)
-    truthy(vim.wait(2000, predicate, 10), message or "timed out")
+    local finished, reason = vim.wait(2000, predicate, 10)
+    t.eq(true, finished, (message or "timed out") .. ": " .. tostring(reason))
 end
 
 local function find_choice(choices, kind, value)
@@ -70,7 +43,8 @@ local function with_buffer(lines, run)
     local original_buf = vim.api.nvim_get_current_buf()
     local original_spelllang = vim.o.spelllang
     local original_spellfile = vim.o.spellfile
-    local test_dir = repo_root(".test-work/case-" .. case_number)
+    local work = vim.env.SPELLFIX_TEST_WORK or repo_root ".test-work"
+    local test_dir = vim.fs.joinpath(work, "case-" .. case_number)
     local spellfile = vim.fs.joinpath(test_dir, "spell", "custom.utf-8.add")
 
     vim.fn.delete(test_dir, "rf")
@@ -126,22 +100,22 @@ local function final_notification(context)
     return context.notifications[#context.notifications]
 end
 
-it("registers the public command", function()
-    equal(2, vim.fn.exists ":SpellFix")
+t.it("registers the public command", function()
+    t.eq(2, vim.fn.exists ":SpellFix")
 end)
 
-it("validates configuration", function()
+t.it("validates configuration", function()
     local ok, err = pcall(spellfix.setup, { suggestion_count = 0 })
-    equal(false, ok)
+    t.eq(false, ok)
     contains(err, "positive integer")
 
     ok, err = pcall(spellfix.setup, { unknown = true })
-    equal(false, ok)
+    t.eq(false, ok)
     contains(err, "unknown setup option")
     spellfix.setup()
 end)
 
-it("replaces a suggestion through the command", function()
+t.it("replaces a suggestion through the command", function()
     with_buffer({ "The quik brown fox" }, function(context)
         vim.ui.select = function(choices, _, callback)
             callback(find_choice(choices, "replace", "quick"))
@@ -152,16 +126,16 @@ it("replaces a suggestion through the command", function()
             return #context.notifications > 0
         end)
 
-        equal(
+        t.eq(
             "The quick brown fox",
             vim.api.nvim_buf_get_lines(context.buf, 0, 1, false)[1]
         )
         contains(final_notification(context).message, "fixed 1")
-        equal(false, vim.wo[context.win].spell)
+        t.eq(false, vim.wo[context.win].spell)
     end)
 end)
 
-it("honors an explicit command range", function()
+t.it("honors an explicit command range", function()
     with_buffer({ "quik", "mispeling" }, function(context)
         local prompts = 0
         vim.ui.select = function(choices, _, callback)
@@ -174,12 +148,12 @@ it("honors an explicit command range", function()
             return #context.notifications > 0
         end)
 
-        equal(1, prompts)
+        t.eq(1, prompts)
         contains(final_notification(context).message, "skipped 1")
     end)
 end)
 
-it("supports manual replacement after a multibyte prefix", function()
+t.it("supports manual replacement after a multibyte prefix", function()
     with_buffer({ "🙂 quik" }, function(context)
         vim.ui.select = function(choices, _, callback)
             callback(find_choice(choices, "manual"))
@@ -193,14 +167,14 @@ it("supports manual replacement after a multibyte prefix", function()
             return #context.notifications > 0
         end)
 
-        equal(
+        t.eq(
             "🙂 quick",
             vim.api.nvim_buf_get_lines(context.buf, 0, 1, false)[1]
         )
     end)
 end)
 
-it("returns to the picker when manual input is cancelled", function()
+t.it("returns to the picker when manual input is cancelled", function()
     with_buffer({ "quik" }, function(context)
         local prompts = 0
         vim.ui.select = function(choices, _, callback)
@@ -220,12 +194,12 @@ it("returns to the picker when manual input is cancelled", function()
             return #context.notifications > 0
         end)
 
-        equal(2, prompts)
+        t.eq(2, prompts)
         contains(final_notification(context).message, "stopped")
     end)
 end)
 
-it("distinguishes skip once from skip all", function()
+t.it("distinguishes skip once from skip all", function()
     with_buffer({ "quik quik quik" }, function(context)
         local prompts = 0
         vim.ui.select = function(choices, _, callback)
@@ -242,12 +216,12 @@ it("distinguishes skip once from skip all", function()
             return #context.notifications > 0
         end)
 
-        equal(2, prompts)
+        t.eq(2, prompts)
         contains(final_notification(context).message, "skipped 3")
     end)
 end)
 
-it("adds a word to the persistent spellfile", function()
+t.it("adds a word to the persistent spellfile", function()
     with_buffer({ "blorptastic blorptastic" }, function(context)
         local prompts = 0
         vim.ui.select = function(choices, _, callback)
@@ -260,8 +234,8 @@ it("adds a word to the persistent spellfile", function()
             return #context.notifications > 0
         end)
 
-        equal(1, prompts)
-        truthy(vim.fn.filereadable(context.spellfile) == 1)
+        t.eq(1, prompts)
+        t.ok(vim.fn.filereadable(context.spellfile) == 1)
         contains(
             table.concat(vim.fn.readfile(context.spellfile), "\n"),
             "blorptastic"
@@ -270,7 +244,7 @@ it("adds a word to the persistent spellfile", function()
     end)
 end)
 
-it("ignores syntax regions excluded from spell checking", function()
+t.it("ignores syntax regions excluded from spell checking", function()
     with_buffer({ "A quik `mispeling`" }, function(context)
         vim.bo[context.buf].filetype = "markdown"
         vim.bo[context.buf].syntax = "markdown"
@@ -286,12 +260,12 @@ it("ignores syntax regions excluded from spell checking", function()
             return #context.notifications > 0
         end)
 
-        equal(1, #words)
+        t.eq(1, #words)
         contains(words[1], "quik")
     end)
 end)
 
-it("does not apply a stale picker result", function()
+t.it("does not apply a stale picker result", function()
     with_buffer({ "quik" }, function(context)
         local pending
         local choices
@@ -310,15 +284,12 @@ it("does not apply a stale picker result", function()
             return #context.notifications > 0
         end)
 
-        equal(
-            "changed",
-            vim.api.nvim_buf_get_lines(context.buf, 0, 1, false)[1]
-        )
+        t.eq("changed", vim.api.nvim_buf_get_lines(context.buf, 0, 1, false)[1])
         contains(final_notification(context).message, "buffer changed")
     end)
 end)
 
-it("rejects duplicate sessions and unmodifiable buffers", function()
+t.it("rejects duplicate sessions and unmodifiable buffers", function()
     with_buffer({ "quik" }, function(context)
         local pending
         local choices
@@ -328,10 +299,10 @@ it("rejects duplicate sessions and unmodifiable buffers", function()
         end
 
         local started = spellfix.review()
-        truthy(started)
+        t.ok(started)
         local err
         started, err = spellfix.review()
-        equal(false, started)
+        t.eq(false, started)
         contains(err, "already active")
 
         pending(find_choice(choices, "stop"))
@@ -341,13 +312,13 @@ it("rejects duplicate sessions and unmodifiable buffers", function()
 
         vim.bo[context.buf].modifiable = false
         started, err = spellfix.review()
-        equal(false, started)
+        t.eq(false, started)
         contains(err, "not modifiable")
         vim.bo[context.buf].modifiable = true
     end)
 end)
 
-it("restores the original cursor when no errors exist", function()
+t.it("restores the original cursor when no errors exist", function()
     with_buffer(
         { "The quick brown fox", "Another correct line" },
         function(context)
@@ -357,11 +328,9 @@ it("restores the original cursor when no errors exist", function()
                 return #context.notifications > 0
             end)
 
-            equal(1, vim.api.nvim_win_get_cursor(context.win)[1])
-            equal(4, vim.api.nvim_win_get_cursor(context.win)[2])
+            t.eq(1, vim.api.nvim_win_get_cursor(context.win)[1])
+            t.eq(4, vim.api.nvim_win_get_cursor(context.win)[2])
             contains(final_notification(context).message, "no spelling errors")
         end
     )
 end)
-
-return tests

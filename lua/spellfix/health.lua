@@ -21,6 +21,12 @@ end
 function M.check()
     vim.health.start "spellfix.nvim"
 
+    if vim.fn.has "nvim-0.13" == 1 then
+        vim.health.ok "Neovim 0.13 or newer is available"
+    else
+        vim.health.error "spellfix.nvim requires Neovim 0.13 or newer"
+    end
+
     local loaded, spellfix = pcall(require, "spellfix")
     if loaded and type(spellfix) == "table" then
         vim.health.ok "spellfix is available"

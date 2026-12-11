@@ -8,12 +8,12 @@ replacements and review actions through `vim.ui.select`.
 
 ## Requirements
 
-- Neovim 0.11 or newer
+- Neovim 0.13 or newer (use [v0.2.0](https://github.com/IlyasYOY/spellfix.nvim/tree/v0.2.0) with Neovim 0.11 or 0.12)
 - No required plugin dependencies
 
 ## Installation
 
-With Neovim 0.12 or newer, use the built-in `vim.pack`:
+With the built-in `vim.pack`:
 
 ```lua
 vim.pack.add {
@@ -22,9 +22,6 @@ vim.pack.add {
 ```
 
 The plugin registers `:SpellFix` automatically. Calling `setup()` is optional.
-
-Neovim 0.11 users should install the plugin with lazy.nvim or another package
-manager.
 
 With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
@@ -97,15 +94,13 @@ See `:help spellfix` for the complete Vim help reference.
 ```sh
 make help
 make check
-make test NVIM_VERSION=v0.11.7
-make test NVIM_VERSION=v0.12.5
-make test NVIM_VERSION=nightly
+make test TEST_FILE=test/spellfix_spec.lua
 ```
 
 `make check` checks formatting, runs Luacheck, executes the isolated headless
-Neovim test suite, and validates the tracked Vim help tags. Set `NVIM_VERSION`
-to test a downloaded release, for example
-`make test NVIM_VERSION=v0.11.7`.
+Neovim test suite, and validates the tracked Vim help tags.
+The suite uses the Neovim test harness pinned to the same release as the binary
+(`v0.13.0` by default). Set `NVIM_PRG` to use an existing matching binary.
 
 ## License
 

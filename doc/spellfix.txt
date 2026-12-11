@@ -13,7 +13,7 @@ CONTENTS                                                   *spellfix*
 ==============================================================================
 1. Requirements                              *spellfix-requirements*
 
-Neovim 0.11 or newer is required. spellfix has no plugin dependencies and
+Neovim 0.13 or newer is required. spellfix has no plugin dependencies and
 uses Neovim's built-in spell scanner, suggestions, and UI functions.
 
 ==============================================================================
